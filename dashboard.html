@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ECC RECOVERY HUB</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #1a56db;
+            --primary-light: #eef2ff;
+            --primary-dark: #1e40af;
+            --doctor: #7c3aed;
+            --doctor-light: #f5f3ff;
+            --patient: #0e7490;
+            --patient-light: #ecfeff;
+            --success: #059669;
+            --success-light: #ecfdf5;
+            --warning: #d97706;
+            --warning-light: #fffbeb;
+            --danger: #dc2626;
+            --danger-light: #fef2f2;
+            --bg: #f0f4f8;
+            --card: #ffffff;
+            --text: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
+            --border: #e2e8f0;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+            --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+            --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
+            --shadow-lg: 0 10px 25px rgba(0,0,0,0.12);
+            --radius: 0.625rem;
+            --radius-sm: 0.375rem;
+            --radius-lg: 0.75rem;
+            --radius-xl: 1rem;
+        }
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg); color: var(--text); min-height: 100vh;
+        }
+
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* ===== NAVBAR ===== */
+        .navbar {
+            background: var(--card); border-bottom: 1px solid var(--border);
+            padding: 0 2rem; display: flex; align-items: center;
+            justify-content: space-between; position: sticky; top: 0; z-index: 100;
+            height: 64px; box-shadow: var(--shadow-sm);
+        }
+        .navbar-left { display: flex; align-items: center; gap: 0.75rem; }
+        .navbar-left h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.03em; }
+        .navbar-left h1 span { color: var(--primary); }
+        .navbar .user-info { display: flex; align-items: center; gap: 1rem; font-size: 0.875rem; }
+        .navbar .user-info .role-badge {
+            padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600;
+            letter-spacing: 0.02em;
+        }
+        .role-badge.doctor { background: var(--doctor-light); color: var(--doctor); }
+        .role-badge.patient { background: var(--patient-light); color: var(--patient); }
+        .navbar .user-name { font-weight: 500; color: var(--text-secondary); }
+
+        .back-btn {
+            display: inline-flex; align-items: center; gap: 0.35rem;
+            padding: 0.4rem 0.75rem; border-radius: var(--radius);
+            font-size: 0.8125rem; font-weight: 500; cursor: pointer;
+            border: 1px solid var(--border); background: var(--card);
+            color: var(--text-secondary); transition: all 0.15s;
+        }
+        .back-btn:hover { background: var(--bg); color: var(--text); }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 1.75rem 2rem; }
+
+        /* ===== LOGIN ===== */
+        .login-page {
+            min-height: 100vh; display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #1a365d 100%);
+            padding: 1rem; position: relative; overflow: hidden;
+        }
+        .login-page::before {
+            content: ''; position: absolute; top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: radial-gradient(ellipse at 30% 50%, rgba(37,99,235,0.08) 0%, transparent 60%),
+                        radial-gradient(ellipse at 70% 50%, rgba(124,58,237,0.06) 0%, transparent 60%);
+            animation: loginGlow 8s ease-in-out infinite alternate;
+        }
+        @keyframes loginGlow {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            100% { transform: translate(2%, 1%) rotate(3deg); }
+        }
+        .login-card {
+            background: var(--card); border-radius: var(--radius-xl); padding: 2.5rem;
+            width: 100%; max-width: 420px; box-shadow: var(--shadow-lg);
+            position: relative; animation: cardFadeIn 0.5s ease-out;
+        }
+        @keyframes cardFadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .login-card .brand-top {
+            text-align: center; margin-bottom: 0.25rem;
+            font-size: 0.75rem; color: var(--text-muted);
+            letter-spacing: 0.15em; text-transform: uppercase; font-weight: 500;
+        }
+        .login-card .brand-main {
+            font-size: 1.5rem; text-align: center; letter-spacing: 0.05em;
+            margin-bottom: 0.25rem; font-weight: 800; color: var(--text);
+        }
+        .login-card .brand-main span { color: var(--primary); }
+        .login-card .brand-sub {
+            text-align: center; color: var(--text-muted); font-size: 0.8rem;
+            margin-bottom: 2rem; font-weight: 400;
+        }
+        .login-tabs {
+            display: flex; background: var(--bg); border-radius: var(--radius);
+            padding: 0.25rem; margin-bottom: 1.5rem;
+        }
+        .login-tabs button {
+            flex: 1; padding: 0.55rem 1rem; border: none; cursor: pointer;
+            font-size: 0.875rem; font-weight: 500; border-radius: var(--radius-sm);
+            transition: all 0.2s; background: transparent; color: var(--text-muted);
+        }
+        .login-tabs button.active {
+            background: var(--card); color: var(--text); box-shadow: var(--shadow-sm);
+        }
+        .login-form { display: none; }
+        .login-form.active { display: block; animation: fadeIn 0.25s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .login-form .form-group { margin-bottom: 1rem; }
+        .login-form .form-group label {
+            display: block; font-size: 0.8125rem; font-weight: 600; margin-bottom: 0.35rem;
+            color: var(--text-secondary);
+        }
+        .login-form .form-group input {
+            width: 100%; padding: 0.65rem 0.85rem; border: 1.5px solid var(--border);
+            border-radius: var(--radius); font-size: 0.9rem; outline: none;
+            transition: all 0.2s; background: var(--bg);
+        }
+        .login-form .form-group input:focus {
+            border-color: var(--primary); background: var(--card);
+            box-shadow: 0 0 0 3px rgba(26,86,219,0.1);
+        }
+        .login-form .login-btn {
+            width: 100%; padding: 0.7rem; border: none; border-radius: var(--radius);
+            font-size: 0.9375rem; font-weight: 600; color: white; cursor: pointer;
+            transition: all 0.2s; margin-top: 0.5rem; letter-spacing: 0.02em;
+        }
+        .login-form .login-btn.doctor {
+            background: linear-gradient(135deg, var(--doctor), #6d28d9);
+            box-shadow: 0 2px 8px rgba(124,58,237,0.3);
+        }
+        .login-form .login-btn.doctor:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(124,58,237,0.4); }
+        .login-form .login-btn.patient {
+            background: linear-gradient(135deg, var(--patient), #155e75);
+            box-shadow: 0 2px 8px rgba(14,116,144,0.3);
+        }
+        .login-form .login-btn.patient:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(14,116,144,0.4); }
+        .login-error {
+            color: var(--danger); font-size: 0.8125rem; text-align: center;
+            margin-top: 0.75rem; display: none;
+        }
+        .rfid-hint {
+            text-align: center; color: var(--text-muted); font-size: 0.8125rem;
+            padding: 1.5rem 0; border: 2px dashed var(--border); border-radius: var(--radius-lg);
+            margin-bottom: 1rem; background: var(--bg);
+            transition: border-color 0.2s;
+        }
+        .rfid-hint:hover { border-color: var(--patient); }
+        .rfid-hint strong { color: var(--text); display: block; margin-top: 0.5rem; font-size: 1rem; }
+
+        /* ===== STATS ===== */
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem; margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: var(--radius-lg); padding: 1.25rem 1.5rem;
+            box-shadow: var(--shadow-sm); transition: all 0.2s;
+        }
+        .stat-card:hover { box-shadow: var(--shadow); transform: translateY(-1px); }
+        .stat-card .stat-icon { font-size: 1.5rem; margin-bottom: 0.5rem; }
+        .stat-card .label { font-size: 0.8125rem; color: var(--text-muted); margin-bottom: 0.25rem; font-weight: 500; }
+        .stat-card .value { font-size: 1.75rem; font-weight: 800; line-height: 1.2; }
+        .stat-card .value.blue { color: var(--primary); }
+        .stat-card .value.green { color: var(--success); }
+        .stat-card .value.amber { color: var(--warning); }
+        .stat-card .value.red { color: var(--danger); }
+        .stat-card .value.purple { color: var(--doctor); }
+        .stat-card .value.cyan { color: var(--patient); }
+
+        /* ===== CARD ===== */
+        .card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: var(--radius-lg); margin-bottom: 1.5rem;
+            box-shadow: var(--shadow-sm); overflow: hidden;
+        }
+        .card-header {
+            padding: 1rem 1.5rem; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+            background: #fafbfc;
+        }
+        .card-header h2 { font-size: 1rem; font-weight: 700; }
+        .card-body { padding: 0; }
+
+        /* ===== TABLE ===== */
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        thead th {
+            text-align: left; padding: 0.75rem 1.5rem; font-size: 0.75rem;
+            font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+            color: var(--text-muted); border-bottom: 1px solid var(--border);
+            background: #f8fafc;
+        }
+        tbody td { padding: 0.75rem 1.5rem; border-bottom: 1px solid var(--border); font-size: 0.875rem; }
+        tbody tr { transition: background 0.12s; }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover { background: var(--primary-light); }
+
+        /* ===== BADGE ===== */
+        .badge {
+            display: inline-block; padding: 0.15rem 0.55rem; border-radius: 9999px;
+            font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.02em;
+        }
+        .badge.blue { background: var(--primary-light); color: var(--primary); }
+        .badge.green { background: var(--success-light); color: var(--success); }
+        .badge.amber { background: var(--warning-light); color: var(--warning); }
+        .badge.purple { background: var(--doctor-light); color: var(--doctor); }
+
+        /* ===== BUTTON ===== */
+        .btn {
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            padding: 0.5rem 1rem; border-radius: var(--radius); font-size: 0.8125rem;
+            font-weight: 500; cursor: pointer; border: 1px solid var(--border);
+            background: var(--card); color: var(--text-secondary); text-decoration: none;
+            transition: all 0.15s; box-shadow: var(--shadow-sm);
+        }
+        .btn:hover { background: var(--bg); color: var(--text); box-shadow: var(--shadow); }
+        .btn-primary {
+            background: var(--primary); color: white; border-color: var(--primary);
+            box-shadow: 0 1px 3px rgba(26,86,219,0.3);
+        }
+        .btn-primary:hover { background: var(--primary-dark); box-shadow: 0 2px 6px rgba(26,86,219,0.4); }
+        .btn-sm { padding: 0.3rem 0.65rem; font-size: 0.75rem; }
+        .btn-logout { color: var(--danger); border-color: #fecaca; background: var(--danger-light); }
+        .btn-logout:hover { background: var(--danger); color: white; border-color: var(--danger); }
+
+        .search-box { display: flex; gap: 0.5rem; align-items: center; }
+        .search-box input {
+            padding: 0.45rem 0.75rem; border: 1.5px solid var(--border);
+            border-radius: var(--radius); font-size: 0.8125rem; width: 220px; outline: none;
+            transition: all 0.2s; background: var(--bg);
+        }
+        .search-box input:focus {
+            border-color: var(--primary); background: var(--card);
+            box-shadow: 0 0 0 3px rgba(26,86,219,0.1);
+        }
+
+        /* ===== SESSION ITEM ===== */
+        .session-item {
+            padding: 0.875rem 1.5rem; border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+            transition: background 0.12s;
+        }
+        .session-item:hover { background: #f8fafc; }
+        .session-item:last-child { border-bottom: none; }
+        .session-item .session-info { display: flex; flex-direction: column; gap: 0.15rem; }
+        .session-item .session-info .session-title { font-weight: 600; font-size: 0.9rem; }
+        .session-item .session-info .date { font-size: 0.775rem; color: var(--text-muted); }
+        .session-item .session-stats { display: flex; gap: 1.5rem; align-items: center; }
+        .session-stat { text-align: center; }
+        .session-stat .num { font-size: 1.1rem; font-weight: 700; }
+        .session-stat .lbl { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+        .loading { text-align: center; padding: 3rem; color: var(--text-muted); font-size: 0.9rem; }
+
+        /* ===== GOALS ===== */
+        .goals-card {
+            background: linear-gradient(135deg, #f5f3ff 0%, #eef2ff 100%);
+            border: 1px solid #c7d2fe; border-radius: var(--radius-lg);
+            padding: 1.25rem 1.5rem; margin-bottom: 1.5rem;
+            box-shadow: var(--shadow-sm);
+        }
+        .goals-card h3 { font-size: 0.95rem; color: var(--doctor); margin-bottom: 0.75rem; font-weight: 700; }
+        .goals-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.75rem;
+        }
+        .goal-item {
+            background: white; border-radius: var(--radius); padding: 0.75rem;
+            text-align: center; border: 1px solid #c7d2fe;
+            transition: all 0.2s; cursor: default;
+        }
+        .goal-item[onclick] { cursor: pointer; }
+        .goal-item:hover { border-color: var(--doctor); box-shadow: var(--shadow-sm); }
+        .goal-item .goal-value { font-size: 1.35rem; font-weight: 800; color: var(--doctor); }
+        .goal-item .goal-label { font-size: 0.7rem; color: var(--text-muted); margin-top: 0.2rem; text-transform: uppercase; letter-spacing: 0.04em; }
+
+        /* ===== MODAL ===== */
+        .modal-overlay {
+            display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.6);
+            backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+            z-index: 200; justify-content: center; align-items: center;
+        }
+        .modal-overlay.active { display: flex; animation: fadeIn 0.2s ease; }
+        .modal {
+            background: var(--card); border-radius: var(--radius-xl); padding: 2rem;
+            min-width: 480px; max-width: 90vw; max-height: 85vh; overflow-y: auto;
+            position: relative; box-shadow: var(--shadow-lg);
+            animation: modalSlideIn 0.25s ease;
+        }
+        @keyframes modalSlideIn {
+            from { opacity: 0; transform: scale(0.95) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .modal .modal-close {
+            position: absolute; top: 1rem; right: 1rem;
+            background: var(--bg); border: none; width: 32px; height: 32px;
+            border-radius: 50%; cursor: pointer; color: var(--text-muted);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem; transition: all 0.15s;
+        }
+        .modal .modal-close:hover { background: var(--border); color: var(--text); }
+        .modal h2 { margin-bottom: 0.15rem; font-size: 1.2rem; font-weight: 700; }
+        .modal .modal-subtitle { color: var(--text-muted); font-size: 0.825rem; margin-bottom: 1.5rem; }
+        .modal .form-group { margin-bottom: 1rem; }
+        .modal .form-group label {
+            display: block; font-size: 0.8125rem; font-weight: 600; margin-bottom: 0.3rem;
+            color: var(--text-secondary);
+        }
+        .modal .form-group input, .modal .form-group select {
+            width: 100%; padding: 0.55rem 0.75rem; border: 1.5px solid var(--border);
+            border-radius: var(--radius); font-size: 0.875rem; outline: none;
+            transition: all 0.2s; background: var(--bg);
+        }
+        .modal .form-group input:focus, .modal .form-group select:focus {
+            border-color: var(--primary); background: var(--card);
+            box-shadow: 0 0 0 3px rgba(26,86,219,0.1);
+        }
+        .modal .modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+
+        .tab-bar { display: flex; gap: 0; border-bottom: 1px solid var(--border); background: #fafbfc; }
+        .tab-bar button {
+            padding: 0.75rem 1.5rem; background: none; border: none;
+            font-size: 0.875rem; font-weight: 500; cursor: pointer;
+            color: var(--text-muted); border-bottom: 2px solid transparent;
+            transition: all 0.15s; margin-bottom: -1px;
+        }
+        .tab-bar button:hover { color: var(--text); }
+        .tab-bar button.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+
+        .greeting { margin-bottom: 1.5rem; }
+        .greeting h2 { font-size: 1.35rem; font-weight: 800; }
+        .greeting p { color: var(--text-muted); font-size: 0.9rem; margin-top: 0.15rem; }
+
+        .filter-bar {
+            padding: 0.75rem 1.5rem; display: flex; gap: 0.5rem; flex-wrap: wrap;
+            border-bottom: 1px solid var(--border); background: #fafbfc;
+        }
+
+        @media (max-width: 768px) {
+            .container { padding: 1rem; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .search-box input { width: 160px; }
+            .session-item { flex-direction: column; gap: 0.75rem; align-items: flex-start; }
+            .modal { min-width: auto; padding: 1.5rem; }
+            .login-card { padding: 1.5rem; }
+            .goals-grid { grid-template-columns: repeat(3, 1fr); }
+            .navbar { padding: 0 1rem; }
+            thead th, tbody td { padding: 0.6rem 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ===== LOGIN PAGE ===== -->
+<div class="login-page" id="loginPage">
+    <div class="login-card">
+        <div class="brand-top">elbo care connect</div>
+        <div class="brand-main">ECC <span>RECOVERY</span> HUB</div>
+        <p class="brand-sub">Arm Rehabilitation Therapy System</p>
+
+        <div class="login-tabs">
+            <button class="doctor-tab active" onclick="switchLoginTab('doctor', this)">👨‍⚕️ Doctor</button>
+            <button class="patient-tab" onclick="switchLoginTab('patient', this)">👤 Patient</button>
+        </div>
+
+        <div class="login-form active" id="loginDoctor">
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="docUsername" placeholder="Username" autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="docPassword" placeholder="Password">
+            </div>
+            <button class="login-btn doctor" onclick="doctorLogin()">Sign In</button>
+            <div class="login-error" id="loginError">⚠️ Invalid username or password</div>
+        </div>
+
+        <div class="login-form" id="loginPatient">
+            <div class="rfid-hint">
+                📇 Scan RFID card to verify identity<br>
+                <strong id="rfidDisplay">Waiting for RFID scan...</strong>
+            </div>
+            <div class="form-group">
+                <label>Or enter UID manually</label>
+                <input type="text" id="patientUID" placeholder="e.g. DEADBEEF" style="text-transform:uppercase" oninput="simulateRFID(this.value)">
+            </div>
+            <button class="login-btn patient" onclick="patientLogin()">Sign In</button>
+            <div class="login-error" id="loginErrorPatient">⚠️ UID not found</div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== DASHBOARD ===== -->
+<div id="dashboardApp" style="display:none">
+    <nav class="navbar">
+        <div class="navbar-left">
+            <button class="back-btn" id="backBtn" onclick="goBack()" style="display:none">← Back</button>
+            <div style="display:flex;flex-direction:column">
+                <span style="font-size:0.65rem;color:var(--text-muted);letter-spacing:0.1em;line-height:1">elbo care connect</span>
+                <h1><span>ECC RECOVERY HUB</span></h1>
+            </div>
+        </div>
+        <div class="user-info">
+            <span class="role-badge" id="roleBadge">Doctor</span>
+            <span id="userNameDisplay">User</span>
+            <button class="btn btn-sm btn-logout" onclick="logout()">🚪 Logout</button>
+        </div>
+    </nav>
+
+    <!-- ===== DOCTOR VIEW ===== -->
+    <div class="container" id="doctorView">
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card"><div class="label">Total Patients</div><div class="value purple" id="statPatients">0</div></div>
+            <div class="stat-card"><div class="label">Total Sessions</div><div class="value blue" id="statSessions">0</div></div>
+            <div class="stat-card"><div class="label">Total Repetitions</div><div class="value amber" id="statReps">0</div></div>
+            <div class="stat-card"><div class="label">Avg. Hold Time</div><div class="value red" id="statDuration">0s</div></div>
+        </div>
+
+        <div class="card">
+            <div class="tab-bar">
+                <button class="active" onclick="switchTab('sessions', this)">📋 Recent Sessions</button>
+                <button onclick="switchTab('patients', this)">👥 Patient List</button>
+            </div>
+            <div id="tabSessions">
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>Patient</th><th>UID</th><th>Angle</th><th>Reps</th><th>Hold</th><th>Date</th><th></th></tr>
+                        </thead>
+                        <tbody id="sessionsBody">
+                            <tr><td colspan="7" class="loading">No session data</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div id="tabPatients" style="display:none">
+                <div class="filter-bar">
+                    <div class="search-box">
+                        <input type="text" id="patientSearch" placeholder="Search name or UID..." oninput="filterPatients()">
+                    </div>
+                    <button class="btn btn-sm btn-primary" onclick="openAddPatient()">➕ Register Patient</button>
+                    <button class="btn btn-sm" onclick="openAddSession()">📝 Record Session</button>
+                </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr><th>Name</th><th>UID</th><th>Treatment Goals</th><th>Sessions</th><th>Last Visit</th><th></th></tr>
+                        </thead>
+                        <tbody id="patientsBody">
+                            <tr><td colspan="6" class="loading">No patients registered</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== PATIENT SELF VIEW ===== -->
+    <div class="container" id="patientView" style="display:none">
+        <div class="greeting">
+            <h2>Patient: <span id="patientName">Patient</span></h2>
+            <p>Rehabilitation Data & Treatment Goals</p>
+        </div>
+
+        <!-- Patient Goals -->
+        <div class="goals-card" id="patientGoalsCard">
+            <h3>🎯 Treatment Goals</h3>
+            <div class="goals-grid">
+                <div class="goal-item"><div class="goal-value" id="pGoalAngle">-°</div><div class="goal-label">Angle</div></div>
+                <div class="goal-item"><div class="goal-value" id="pGoalReps">-</div><div class="goal-label">Repetitions</div></div>
+                <div class="goal-item"><div class="goal-value" id="pGoalDelay">-</div><div class="goal-label">Rest Interval (sec)</div></div>
+            </div>
+        </div>
+
+        <div class="stats-grid" id="patientStatsGrid">
+            <div class="stat-card"><div class="label">Total Sessions</div><div class="value cyan" id="pStatSessions">0</div></div>
+            <div class="stat-card"><div class="label">Total Repetitions</div><div class="value green" id="pStatReps">0</div></div>
+            <div class="stat-card"><div class="label">Avg. Angle</div><div class="value amber" id="pStatAvgAngle">0°</div></div>
+            <div class="stat-card"><div class="label">Avg. Hold Time</div><div class="value red" id="pStatDuration">0s</div></div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>📋 Session History</h2>
+            </div>
+            <div class="card-body" id="patientSessionList">
+                <div class="loading">No session data</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== MODAL ===== -->
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <h2 id="modalTitle">Title</h2>
+        <div class="modal-subtitle" id="modalSubtitle"></div>
+        <div id="modalBody"></div>
+    </div>
+</div>
+
+<script>
+    // ============= Data =============
+    const DOCTORS = [
+        { username: 'admin', password: '1234', name: 'แพทย์ประจำแผนก' },
+        { username: 'doctor1', password: 'doctor1', name: 'แพทย์สมศักดิ์' },
+    ];
+
+    let patients = [
+        { id: 1, uid: 'DEADBEEF', name: 'สมชาย ใจดี', created_at: '2026-06-01T09:00:00', session_count: 5, last_session: '2026-06-10T14:30:00', target_angle: 90, target_reps: 10, target_delay: 2 },
+        { id: 2, uid: '12345678', name: 'สมหญิง รักดี', created_at: '2026-06-02T10:00:00', session_count: 3, last_session: '2026-06-09T11:00:00', target_angle: 75, target_reps: 12, target_delay: 3 },
+        { id: 3, uid: 'AABBCCDD', name: 'ประสิทธิ์ แข็งแรง', created_at: '2026-06-05T08:00:00', session_count: 8, last_session: '2026-06-10T10:15:00', target_angle: 90, target_reps: 15, target_delay: 1 },
+    ];
+
+    let sessions = [
+        { id: 1, patient_id: 1, name: 'สมชาย ใจดี', uid: 'DEADBEEF', angle: 85, reps: 10, duration: 5, created_at: '2026-06-10T14:30:00' },
+        { id: 2, patient_id: 1, name: 'สมชาย ใจดี', uid: 'DEADBEEF', angle: 90, reps: 8,  duration: 3, created_at: '2026-06-09T10:00:00' },
+        { id: 3, patient_id: 2, name: 'สมหญิง รักดี', uid: '12345678', angle: 75, reps: 12, duration: 7, created_at: '2026-06-09T11:00:00' },
+        { id: 4, patient_id: 3, name: 'ประสิทธิ์ แข็งแรง', uid: 'AABBCCDD', angle: 90, reps: 15, duration: 10, created_at: '2026-06-10T10:15:00' },
+        { id: 5, patient_id: 3, name: 'ประสิทธิ์ แข็งแรง', uid: 'AABBCCDD', angle: 88, reps: 10, duration: 8, created_at: '2026-06-08T15:45:00' },
+        { id: 6, patient_id: 3, name: 'ประสิทธิ์ แข็งแรง', uid: 'AABBCCDD', angle: 92, reps: 12, duration: 6, created_at: '2026-06-07T09:30:00' },
+        { id: 7, patient_id: 2, name: 'สมหญิง รักดี', uid: '12345678', angle: 80, reps: 8,  duration: 4, created_at: '2026-06-06T14:00:00' },
+        { id: 8, patient_id: 1, name: 'สมชาย ใจดี', uid: 'DEADBEEF', angle: 82, reps: 10, duration: 6, created_at: '2026-06-05T08:30:00' },
+    ];
+
+    let nextPatientId = 4;
+    let nextSessionId = 9;
+    let currentUser = null;
+    let pageStack = [];
+
+    // ============= NAVIGATION =============
+    function navigateTo(page) {
+        pageStack.push(page);
+        updateBackBtn();
+        renderPage(page);
+    }
+
+    function goBack() {
+        if (pageStack.length <= 1) return;
+        pageStack.pop();
+        const prev = pageStack[pageStack.length - 1] || 'login';
+        updateBackBtn();
+        renderPage(prev);
+    }
+
+    function updateBackBtn() {
+        const btn = document.getElementById('backBtn');
+        if (pageStack.length <= 1) {
+            btn.style.display = 'none';
+        } else {
+            btn.style.display = 'inline-flex';
+        }
+    }
+
+    function renderPage(page) {
+        if (page === 'doctor-dashboard') {
+            document.getElementById('doctorView').style.display = 'block';
+            document.getElementById('patientView').style.display = 'none';
+            refreshAll();
+        } else if (page === 'patient-view') {
+            document.getElementById('doctorView').style.display = 'none';
+            document.getElementById('patientView').style.display = 'block';
+            document.getElementById('patientName').textContent = currentUser.name;
+            loadPatientView();
+        }
+    }
+
+    // ============= LOGIN =============
+    function switchLoginTab(tab, btn) {
+        document.querySelectorAll('.login-tabs button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.login-form').forEach(f => f.classList.remove('active'));
+        document.getElementById('loginDoctor').classList.toggle('active', tab === 'doctor');
+        document.getElementById('loginPatient').classList.toggle('active', tab === 'patient');
+        document.getElementById('loginError').style.display = 'none';
+        document.getElementById('loginErrorPatient').style.display = 'none';
+    }
+
+    function doctorLogin() {
+        const username = document.getElementById('docUsername').value.trim();
+        const password = document.getElementById('docPassword').value.trim();
+        const doc = DOCTORS.find(d => d.username === username && d.password === password);
+        if (!doc) {
+            document.getElementById('loginError').style.display = 'block';
+            return;
+        }
+        currentUser = { role: 'doctor', name: doc.name, username: doc.username };
+        enterDashboard('doctor-dashboard');
+    }
+
+    function simulateRFID(value) {
+        document.getElementById('rfidDisplay').textContent =
+            value ? `🔵 UID: ${value}` : '📇 Waiting for RFID scan...';
+    }
+
+    function patientLogin() {
+        const uid = document.getElementById('patientUID').value.trim().toUpperCase();
+        if (!uid) {
+            document.getElementById('loginErrorPatient').textContent = '⚠️ Please enter or scan UID';
+            document.getElementById('loginErrorPatient').style.display = 'block';
+            return;
+        }
+        const p = patients.find(x => x.uid === uid);
+        if (!p) {
+            document.getElementById('loginErrorPatient').textContent = '⚠️ UID not found. Please contact your doctor.';
+            document.getElementById('loginErrorPatient').style.display = 'block';
+            return;
+        }
+        currentUser = { role: 'patient', name: p.name, uid: p.uid, patientId: p.id };
+        enterDashboard('patient-view');
+    }
+
+    function enterDashboard(page) {
+        document.getElementById('loginPage').style.display = 'none';
+        document.getElementById('dashboardApp').style.display = 'block';
+
+        const badge = document.getElementById('roleBadge');
+        const nameDisplay = document.getElementById('userNameDisplay');
+        pageStack = [];
+
+        badge.textContent = currentUser.role === 'doctor' ? '👨‍⚕️ Doctor' : '👤 Patient';
+        badge.className = 'role-badge ' + currentUser.role;
+        nameDisplay.textContent = currentUser.name;
+
+        navigateTo(page);
+    }
+
+    function logout() {
+        currentUser = null;
+        pageStack = [];
+        document.getElementById('loginPage').style.display = 'flex';
+        document.getElementById('dashboardApp').style.display = 'none';
+        document.getElementById('docUsername').value = '';
+        document.getElementById('docPassword').value = '';
+        document.getElementById('patientUID').value = '';
+        document.getElementById('rfidDisplay').textContent = '📇 Waiting for RFID scan...';
+        document.getElementById('loginError').style.display = 'none';
+        document.getElementById('loginErrorPatient').style.display = 'none';
+    }
+
+    // ============= Helpers =============
+    function formatDate(iso) {
+        if (!iso) return '-';
+        const d = new Date(iso);
+        return d.toLocaleString('en-US', {
+            day: '2-digit', month: 'short', year: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+        });
+    }
+    function formatDuration(sec) {
+        if (!sec) return '0';
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return m > 0 ? `${m}m ${s}s` : `${s}s`;
+    }
+
+    // ============= DOCTOR VIEW =============
+    function updateStats() {
+        document.getElementById('statPatients').textContent = patients.length;
+        document.getElementById('statSessions').textContent = sessions.length;
+        document.getElementById('statReps').textContent = sessions.reduce((a, s) => a + (s.reps || 0), 0).toLocaleString();
+        const avgDuration = sessions.length > 0 ? Math.round(sessions.reduce((a, s) => a + (s.duration || 0), 0) / sessions.length) : 0;
+        document.getElementById('statDuration').textContent = avgDuration + 's';
+    }
+
+    function renderSessions() {
+        const tbody = document.getElementById('sessionsBody');
+        if (sessions.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="loading">No session data</td></tr>';
+            return;
+        }
+        tbody.innerHTML = sessions.slice(0, 20).map(s => `
+            <tr>
+                <td><strong>${s.name}</strong></td>
+                <td><span class="badge blue">${s.uid}</span></td>
+                <td>${s.angle}°</td>
+                <td>${s.reps}</td>
+                <td>${s.duration}s</td>
+                <td>${formatDate(s.created_at)}</td>
+                <td><button class="btn btn-sm" onclick="viewPatient(${s.patient_id})">Details</button></td>
+            </tr>
+        `).join('');
+    }
+
+    function renderPatients(list) {
+        const tbody = document.getElementById('patientsBody');
+        const data = list || patients;
+        if (data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="loading">No patients registered</td></tr>';
+            return;
+        }
+        tbody.innerHTML = data.map(p => {
+            const goals = [];
+            if (p.target_angle) goals.push(`${p.target_angle}°`);
+            if (p.target_reps) goals.push(`${p.target_reps} reps`);
+            if (p.target_delay) goals.push(`rest ${p.target_delay}s`);
+            const goalText = goals.length ? goals.join(' | ') : '—';
+            return `
+            <tr>
+                <td><strong>${p.name}</strong></td>
+                <td><span class="badge blue">${p.uid}</span></td>
+                <td><span class="badge purple">${goalText}</span></td>
+                <td><span class="badge green">${p.session_count} sessions</span></td>
+                <td>${formatDate(p.last_session)}</td>
+                <td><button class="btn btn-sm" onclick="viewPatient(${p.id})">View History</button></td>
+            </tr>`;
+        }).join('');
+        tbody._data = data;
+    }
+
+    function filterPatients() {
+        const q = document.getElementById('patientSearch').value.toLowerCase();
+        const all = document.getElementById('patientsBody')._data || patients;
+        renderPatients(q ? all.filter(p => p.name.toLowerCase().includes(q) || p.uid.toLowerCase().includes(q)) : all);
+    }
+
+    function switchTab(tab, btn) {
+        document.querySelectorAll('.tab-bar button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tabSessions').style.display = tab === 'sessions' ? 'block' : 'none';
+        document.getElementById('tabPatients').style.display = tab === 'patients' ? 'block' : 'none';
+    }
+
+    // ============= PATIENT SELF VIEW =============
+    function loadPatientView() {
+        const pid = currentUser.patientId;
+        const p = patients.find(x => x.id === pid);
+        const s = sessions.filter(x => x.patient_id === pid);
+        const totalReps = s.reduce((a, x) => a + (x.reps || 0), 0);
+        const totalDuration = s.reduce((a, x) => a + (x.duration || 0), 0);
+        const avgAngle = s.length > 0 ? Math.round(s.reduce((a, x) => a + (x.angle || 0), 0) / s.length) : 0;
+
+        document.getElementById('pStatSessions').textContent = s.length;
+        document.getElementById('pStatReps').textContent = totalReps;
+        document.getElementById('pStatAvgAngle').textContent = avgAngle + '°';
+        const avgHold = s.length > 0 ? Math.round(totalDuration / s.length) : 0;
+        document.getElementById('pStatDuration').textContent = avgHold + 's';
+
+        // Goals
+        document.getElementById('pGoalAngle').textContent = (p.target_angle || '-') + '°';
+        document.getElementById('pGoalReps').textContent = p.target_reps || '-';
+        document.getElementById('pGoalDelay').textContent = p.target_delay ? p.target_delay + 's' : '-';
+
+        const list = document.getElementById('patientSessionList');
+        if (s.length === 0) {
+            list.innerHTML = '<div class="loading">No session data</div>';
+            return;
+        }
+        list.innerHTML = s.map(x => `
+            <div class="session-item">
+                <div class="session-info">
+                    <strong>Session #${x.id}</strong>
+                    <span class="date">${formatDate(x.created_at)}</span>
+                </div>
+                <div class="session-stats">
+                    <div class="session-stat"><div class="num">${x.angle}°</div><div class="lbl">Angle</div></div>
+                    <div class="session-stat"><div class="num">${x.reps}</div><div class="lbl">Reps</div></div>
+                    <div class="session-stat"><div class="num">${x.duration}s</div><div class="lbl">Hold</div></div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // ============= MODAL =============
+    function openModal(title, subtitle, html) {
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalSubtitle').textContent = subtitle || '';
+        document.getElementById('modalBody').innerHTML = html;
+        document.getElementById('modalOverlay').classList.add('active');
+    }
+    function closeModal() {
+        document.getElementById('modalOverlay').classList.remove('active');
+    }
+    document.getElementById('modalOverlay').addEventListener('click', e => {
+        if (e.target === e.currentTarget) closeModal();
+    });
+
+    // ============= DOCTOR ACTIONS =============
+    function openAddPatient() {
+        openModal('Register New Patient', 'Enter patient information to start treatment', `
+            <div class="form-group">
+                <label>Patient Full Name</label>
+                <input type="text" id="inputPatientName" placeholder="e.g. John Smith">
+            </div>
+            <div class="form-group">
+                <label>UID (from RFID card)</label>
+                <input type="text" id="inputPatientUid" placeholder="e.g. DEADBEEF" style="text-transform:uppercase">
+            </div>
+            <div class="form-group">
+                <label>Target Angle (degrees)</label>
+                <input type="number" id="inputTargetAngle" value="90" min="0" max="180">
+            </div>
+            <div class="form-group">
+                <label>Target Repetitions</label>
+                <input type="number" id="inputTargetReps" value="10" min="0">
+            </div>
+            <div class="form-group">
+                <label>Rest Interval between reps (seconds)</label>
+                <input type="number" id="inputTargetDelay" value="2" min="0" step="0.5">
+            </div>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="addPatient()">Save</button>
+            </div>
+        `);
+    }
+
+    function addPatient() {
+        const name = document.getElementById('inputPatientName').value.trim() || 'Unnamed';
+        const uid = document.getElementById('inputPatientUid').value.trim().toUpperCase();
+        if (!uid) { alert('Please enter UID'); return; }
+        if (patients.find(p => p.uid === uid)) { alert('UID already exists'); return; }
+        const now = new Date().toISOString();
+        patients.push({
+            id: nextPatientId++, uid, name,
+            created_at: now, last_session: now, session_count: 0,
+            target_angle: parseInt(document.getElementById('inputTargetAngle').value) || 90,
+            target_reps: parseInt(document.getElementById('inputTargetReps').value) || 10,
+            target_delay: parseFloat(document.getElementById('inputTargetDelay').value) || 2,
+        });
+        closeModal();
+        refreshAll();
+    }
+
+    function openAddSession() {
+        const options = patients.map(p =>
+            `<option value="${p.id}">${p.name} (${p.uid})</option>`
+        ).join('');
+        openModal('Record Therapy Session', 'Record patient therapy results', `
+            <div class="form-group">
+                <label>Patient</label>
+                <select id="inputSessionPatient">
+                    <option value="">-- Select patient --</option>
+                    ${options}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Angle (degrees)</label>
+                <input type="number" id="inputSessionAngle" value="90" min="0" max="180">
+            </div>
+            <div class="form-group">
+                <label>Repetitions</label>
+                <input type="number" id="inputSessionReps" value="10" min="0">
+            </div>
+            <div class="form-group">
+                <label>Hold Time (seconds)</label>
+                <input type="number" id="inputSessionDuration" value="5" min="0" step="0.5">
+            </div>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="addSession()">Save</button>
+            </div>
+        `);
+    }
+
+    function addSession() {
+        const sel = document.getElementById('inputSessionPatient');
+        const pid = parseInt(sel.value);
+        if (!pid) { alert('Please select a patient'); return; }
+        const patient = patients.find(p => p.id === pid);
+        if (!patient) return;
+        const angle = parseInt(document.getElementById('inputSessionAngle').value) || 0;
+        const reps = parseInt(document.getElementById('inputSessionReps').value) || 0;
+        const duration = parseFloat(document.getElementById('inputSessionDuration').value) || 0;
+        sessions.unshift({ id: nextSessionId++, patient_id: pid, name: patient.name, uid: patient.uid, angle, reps, duration, created_at: new Date().toISOString() });
+        patient.session_count = (patient.session_count || 0) + 1;
+        patient.last_session = new Date().toISOString();
+        closeModal();
+        refreshAll();
+    }
+
+    function viewPatient(patientId) {
+        const p = patients.find(x => x.id === patientId);
+        if (!p) return;
+        const s = sessions.filter(x => x.patient_id === patientId);
+        const totalReps = s.reduce((a, x) => a + (x.reps || 0), 0);
+        const totalDuration = s.reduce((a, x) => a + (x.duration || 0), 0);
+        const avgAngle = s.length > 0 ? Math.round(s.reduce((a, x) => a + (x.angle || 0), 0) / s.length) : 0;
+        const initial = (p.name || '?')[0].toUpperCase();
+
+        const sessionHtml = s.length === 0
+            ? '<div class="loading">No session data</div>'
+            : s.map(x => `
+                <div class="session-item">
+                    <div class="session-info"><strong>Session #${x.id}</strong><span class="date">${formatDate(x.created_at)}</span></div>
+                    <div class="session-stats">
+                        <div class="session-stat"><div class="num">${x.angle}°</div><div class="lbl">Angle</div></div>
+                        <div class="session-stat"><div class="num">${x.reps}</div><div class="lbl">Reps</div></div>
+                        <div class="session-stat"><div class="num">${x.duration}s</div><div class="lbl">Hold</div></div>
+                    </div>
+                </div>
+            `).join('');
+
+        const goalHtml = `
+            <div class="goals-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:1.5rem">
+                <div class="goal-item" style="cursor:pointer" onclick="editGoal(${p.id},'target_angle','Target Angle','number')">
+                    <div class="goal-value">${p.target_angle ?? '-'}°</div>
+                    <div class="goal-label">Angle ⚡</div>
+                </div>
+                <div class="goal-item" style="cursor:pointer" onclick="editGoal(${p.id},'target_reps','Target Reps','number')">
+                    <div class="goal-value">${p.target_reps ?? '-'}</div>
+                    <div class="goal-label">Reps ⚡</div>
+                </div>
+                <div class="goal-item" style="cursor:pointer" onclick="editGoal(${p.id},'target_delay','Rest Interval (sec)','number')">
+                    <div class="goal-value">${p.target_delay ?? '-'}s</div>
+                    <div class="goal-label">Rest ⚡</div>
+                </div>
+            </div>
+        `;
+
+        openModal('Treatment History', 'Click goal values to adjust', `
+            <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem">
+                <div style="width:56px;height:56px;border-radius:50%;background:var(--primary);color:white;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:700">${initial}</div>
+                <div><div style="font-size:1.25rem;font-weight:600">${p.name}</div><div style="color:var(--text-muted);font-size:0.85rem">UID: ${p.uid}</div></div>
+            </div>
+
+            <h3 style="font-size:0.95rem;margin-bottom:0.75rem;color:var(--doctor)">🎯 Treatment Goals (click to adjust)</h3>
+            ${goalHtml}
+
+            <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:1rem">
+                <div class="stat-card" style="padding:0.75rem"><div class="label">Sessions</div><div class="value blue" style="font-size:1.25rem">${s.length}</div></div>
+                <div class="stat-card" style="padding:0.75rem"><div class="label">Total Reps</div><div class="value green" style="font-size:1.25rem">${totalReps}</div></div>
+                <div class="stat-card" style="padding:0.75rem"><div class="label">Avg. Angle</div><div class="value amber" style="font-size:1.25rem">${avgAngle}°</div></div>
+                <div class="stat-card" style="padding:0.75rem"><div class="label">Avg. Hold</div><div class="value red" style="font-size:1.25rem">${s.length > 0 ? Math.round(totalDuration/s.length) + 's' : '0s'}</div></div>
+            </div>
+
+            <h3 style="font-size:0.95rem;margin-bottom:0.75rem;color:var(--text)">📋 Session History</h3>
+            <div style="max-height:280px;overflow-y:auto;border:1px solid var(--border);border-radius:0.5rem">${sessionHtml}</div>
+
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal()">Close</button>
+            </div>
+        `);
+    }
+
+    function editGoal(pid, field, label, type) {
+        const p = patients.find(x => x.id === pid);
+        if (!p) return;
+        const current = p[field] ?? '';
+        closeModal();
+        setTimeout(() => {
+            openModal('Adjust ' + label, '', `
+                <div class="form-group">
+                    <label>${label}</label>
+                    <input type="${type}" id="inputEditGoal" value="${current}" min="0" step="${type==='number'&&field==='target_delay'?'0.5':'1'}">
+                </div>
+                <div class="modal-actions">
+                    <button class="btn" onclick="viewPatient(${pid})">← Back</button>
+                    <button class="btn btn-primary" onclick="saveGoal(${pid},'${field}')">Save</button>
+                </div>
+            `);
+        }, 200);
+    }
+
+    function saveGoal(pid, field) {
+        const p = patients.find(x => x.id === pid);
+        if (!p) return;
+        const val = parseFloat(document.getElementById('inputEditGoal').value);
+        if (!isNaN(val) && val >= 0) p[field] = val;
+        viewPatient(pid);
+    }
+
+    function refreshAll() {
+        updateStats();
+        renderSessions();
+        renderPatients();
+    }
+</script>
+
+</body>
+</html>
